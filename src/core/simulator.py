@@ -43,8 +43,8 @@ class Simulator:
                     self.accounts.append(acc)
         return self.accounts
 
-    def create_account(self, account_id, initial_balance=10000.0):
-        acc = Account(account_id, initial_balance)
+    def create_account(self, account_id, initial_balance=10000.0, metadata=None):
+        acc = Account(account_id, initial_balance, metadata=metadata)
         acc.save_session(self.sessions_dir)
         self.accounts.append(acc)
         return acc
@@ -81,8 +81,14 @@ class Simulator:
         
         # Calculate total value and record history
         total_value = account.balance
+        if "last_known_prices" not in account.metadata:
+            account.metadata["last_known_prices"] = {}
+            
         for tkr, qty in account.positions.items():
-            total_value += qty * market_data.get(tkr, {}).get("current_price", 0.0)
+            price = market_data.get(tkr, {}).get("current_price", 0.0)
+            total_value += qty * price
+            account.metadata["last_known_prices"][tkr] = price
+            
         account.record_history(total_value)
         
         account.save_session(self.sessions_dir)
@@ -145,8 +151,14 @@ class Simulator:
             
             # Calculate total value and record history
             total_value = acc.balance
+            if "last_known_prices" not in acc.metadata:
+                acc.metadata["last_known_prices"] = {}
+                
             for tkr, qty in acc.positions.items():
-                total_value += qty * market_data.get(tkr, {}).get("current_price", 0.0)
+                price = market_data.get(tkr, {}).get("current_price", 0.0)
+                total_value += qty * price
+                acc.metadata["last_known_prices"][tkr] = price
+                
             acc.record_history(total_value)
             
             # Save state back to JSON

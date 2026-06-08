@@ -70,12 +70,16 @@ Format:
   }
 }
 """
-        prompt += "\nACCOUNTS TO EVALUATE:\n"
+        prompt += "\nACCOUNTS TO EVALUATE:\nIMPORTANT: Each account has a unique STRATEGY and SECTOR FOCUS. You MUST strictly adhere to their individual mandates:\n"
         for acc in accounts:
+            strategy = acc.metadata.get("strategy", "Balanced/Logical")
+            sector = acc.metadata.get("sector", "Diversified (All Markets)")
             acc_info = {
                 "account_id": acc.account_id,
                 "liquid_cash": acc.balance,
-                "positions": acc.positions
+                "positions": acc.positions,
+                "strategy_mandate": strategy,
+                "sector_mandate": sector
             }
             prompt += json.dumps(acc_info, indent=2) + "\n"
             

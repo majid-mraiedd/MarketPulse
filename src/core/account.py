@@ -20,6 +20,7 @@ def get_db_connection():
                     );
                 """)
                 cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS balance_history JSONB DEFAULT '[]'::jsonb;")
+                cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS metadata JSONB DEFAULT '{}'::jsonb;")
             conn.commit()
             return conn
         except Exception as e:
@@ -31,13 +32,14 @@ class Account:
     Represents a single trading session/strategy.
     Manages the virtual bank balance, stock positions, and trade history.
     """
-    def __init__(self, account_id, balance=10000.0, starting_capital=None):
+    def __init__(self, account_id, balance=10000.0, starting_capital=None, metadata=None):
         self.account_id = account_id
         self.balance = balance
         self.starting_capital = starting_capital if starting_capital is not None else balance
         self.positions = {} # e.g. {"AAPL": 10}
         self.trade_history = []
         self.balance_history = []
+        self.metadata = metadata or {}
         
     def record_history(self, total_value):
         self.balance_history.append({
@@ -50,21 +52,23 @@ class Account:
         if conn:
             with conn.cursor() as cur:
                 cur.execute("""
-                    INSERT INTO sessions (account_id, starting_capital, balance, positions, trade_history, balance_history)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    INSERT INTO sessions (account_id, starting_capital, balance, positions, trade_history, balance_history, metadata)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (account_id) DO UPDATE SET
                         starting_capital = EXCLUDED.starting_capital,
                         balance = EXCLUDED.balance,
                         positions = EXCLUDED.positions,
                         trade_history = EXCLUDED.trade_history,
-                        balance_history = EXCLUDED.balance_history;
+                        balance_history = EXCLUDED.balance_history,
+                        metadata = EXCLUDED.metadata;
                 """, (
                     self.account_id, 
                     self.starting_capital, 
                     self.balance, 
                     json.dumps(self.positions), 
                     json.dumps(self.trade_history),
-                    json.dumps(self.balance_history)
+                    json.dumps(self.balance_history),
+                    json.dumps(self.metadata)
                 ))
             conn.commit()
             conn.close()
@@ -78,7 +82,8 @@ class Account:
             "balance": self.balance,
             "positions": self.positions,
             "trade_history": self.trade_history,
-            "balance_history": self.balance_history
+            "balance_history": self.balance_history,
+            "metadata": self.metadata
         }
         with open(filepath, "w") as f:
             json.dump(data, f, indent=4)
@@ -122,6 +127,7 @@ class Account:
                 acc.positions = row.get("positions", {})
                 acc.trade_history = row.get("trade_history", [])
                 acc.balance_history = row.get("balance_history", [])
+                acc.metadata = row.get("metadata", {})
                 return acc
                 
         filepath = os.path.join(sessions_dir, f"{account_id}.json")
@@ -135,6 +141,7 @@ class Account:
         acc.positions = data.get("positions", {})
         acc.trade_history = data.get("trade_history", [])
         acc.balance_history = data.get("balance_history", [])
+        acc.metadata = data.get("metadata", {})
         return acc
 
     def execute_trade(self, action, ticker, quantity, price, rationale=""):

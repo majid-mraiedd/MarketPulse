@@ -72,6 +72,12 @@ class Simulator:
                 if price > 0:
                     account.execute_trade(action, ticker, quantity, price, rationale)
         
+        # Calculate total value and record history
+        total_value = account.balance
+        for tkr, qty in account.positions.items():
+            total_value += qty * market_data.get(tkr, {}).get("current_price", 0.0)
+        account.record_history(total_value)
+        
         account.save_session(self.sessions_dir)
 
     def liquidate_account(self, account):
@@ -129,6 +135,12 @@ class Simulator:
                         if success:
                             print(f"[{acc.account_id}] {action} {quantity} {ticker} at ${price}")
                             print(f"   Rationale: {rationale}")
+            
+            # Calculate total value and record history
+            total_value = acc.balance
+            for tkr, qty in acc.positions.items():
+                total_value += qty * market_data.get(tkr, {}).get("current_price", 0.0)
+            acc.record_history(total_value)
             
             # Save state back to JSON
             acc.save_session(self.sessions_dir)

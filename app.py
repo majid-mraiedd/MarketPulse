@@ -47,8 +47,15 @@ with st.sidebar:
             selected_account = st.selectbox("Active Session", accounts, index=idx)
             st.session_state['active_account'] = selected_account
             
+            from datetime import datetime, timedelta
+            now = datetime.utcnow()
+            next_run = now.replace(hour=(now.hour // 6) * 6, minute=0, second=0, microsecond=0) + timedelta(hours=6)
+            delta = next_run - now
+            hours, remainder = divmod(delta.seconds, 3600)
+            minutes, _ = divmod(remainder, 60)
+            
             st.divider()
-            st.markdown("<p style='font-size: 0.85rem; color: #A1A1AA;'>System Status: 🟢 Online<br>Next Scan: 2h 14m</p>", unsafe_allow_html=True)
+            st.markdown(f"<p style='font-size: 0.85rem; color: #A1A1AA;'>System Status: 🟢 Online<br>Next Scan: {hours}h {minutes}m</p>", unsafe_allow_html=True)
 
 # ---------------------------------------------------------
 # MAIN AREA: Create Session
@@ -88,7 +95,8 @@ elif view_mode == "Dashboard" and selected_account:
         "balance": acc.balance,
         "starting_capital": acc.starting_capital,
         "positions": acc.positions,
-        "trade_history": acc.trade_history
+        "trade_history": acc.trade_history,
+        "balance_history": getattr(acc, 'balance_history', [])
     }
         
     st.markdown(f"<p class='header-title'>Session: {selected_account.replace('_', ' ')}</p>", unsafe_allow_html=True)
@@ -134,6 +142,17 @@ elif view_mode == "Dashboard" and selected_account:
             st.bar_chart(df.set_index("Ticker"))
         else:
             st.markdown("<p style='color: #A1A1AA;'>No open positions. Capital is fully liquid.</p>", unsafe_allow_html=True)
+            
+        st.write("")
+        st.markdown("<p style='font-size:0.85rem; color:#A1A1AA;'>Total Portfolio Value Over Time</p>", unsafe_allow_html=True)
+        hist = data.get("balance_history", [])
+        if hist:
+            hist_df = pd.DataFrame(hist)
+            if not hist_df.empty:
+                hist_df = hist_df.set_index("timestamp")
+                st.line_chart(hist_df["value"], color="#10B981")
+        else:
+            st.markdown("<p style='color: #A1A1AA;'>No historical data yet. Awaiting next cycle.</p>", unsafe_allow_html=True)
             
         st.write("")
         st.write("")

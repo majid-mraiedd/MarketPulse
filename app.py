@@ -70,14 +70,16 @@ if view_mode == "Deploy New Agent":
             new_name = st.text_input("Session Identifier", placeholder="e.g. Senior_Fund_01")
             start_money = st.number_input("Capital Allocation ($)", min_value=1000, max_value=1000000, value=10000, step=1000)
         with col2:
-            st.write("") # Spacing
-            st.write("") # Spacing
+            strategy = st.selectbox("Trading Strategy", ["Balanced/Logical", "Dividend/Yield Focus", "Hyper-Aggressive/Impulsive", "Capital Preservation (Save More)"])
+            sector = st.selectbox("Sector Focus", ["Diversified (All Markets)", "Technology & AI", "Healthcare & Biology", "Finance & Banking", "Energy & Industrials", "Consumer & Retail"])
+            st.write("")
             submit = st.button("Deploy Senior Investor Agent", type="primary", use_container_width=True)
             
         if submit and new_name:
             safe_name = new_name.replace(" ", "_").replace("/", "")
             sim = Simulator()
-            acc = sim.create_account(safe_name, initial_balance=float(start_money))
+            metadata = {"strategy": strategy, "sector": sector}
+            acc = sim.create_account(safe_name, initial_balance=float(start_money), metadata=metadata)
             
             with st.spinner("Agent running initial market scan & capital allocation..."):
                 sim.run_initial_scan(acc)
@@ -96,7 +98,8 @@ elif view_mode == "Dashboard" and selected_account:
         "starting_capital": acc.starting_capital,
         "positions": acc.positions,
         "trade_history": acc.trade_history,
-        "balance_history": getattr(acc, 'balance_history', [])
+        "balance_history": getattr(acc, 'balance_history', []),
+        "metadata": getattr(acc, 'metadata', {})
     }
         
     st.markdown(f"<p class='header-title'>Session: {selected_account.replace('_', ' ')}</p>", unsafe_allow_html=True)
@@ -134,12 +137,19 @@ elif view_mode == "Dashboard" and selected_account:
     with col_right:
         st.markdown("### Current Holdings")
         if data.get("positions"):
-            df = pd.DataFrame([{"Ticker": k, "Shares": v} for k, v in data["positions"].items()])
-            st.dataframe(df, hide_index=True, use_container_width=True)
+            prices = data.get("metadata", {}).get("last_known_prices", {})
+            pos_data = []
+            for k, v in data["positions"].items():
+                price = prices.get(k, 0.0)
+                val = v * price
+                pos_data.append({"Ticker": k, "Shares": v, "Current Price": f"${price:.2f}", "Total Value": val})
+                
+            df = pd.DataFrame(pos_data)
+            st.dataframe(df[["Ticker", "Shares", "Current Price"]], hide_index=True, use_container_width=True)
             
             st.write("")
-            st.markdown("<p style='font-size:0.85rem; color:#A1A1AA;'>Portfolio Distribution</p>", unsafe_allow_html=True)
-            st.bar_chart(df.set_index("Ticker"))
+            st.markdown("<p style='font-size:0.85rem; color:#A1A1AA;'>Portfolio Value Distribution ($)</p>", unsafe_allow_html=True)
+            st.bar_chart(df.set_index("Ticker")["Total Value"], color="#3B82F6")
         else:
             st.markdown("<p style='color: #A1A1AA;'>No open positions. Capital is fully liquid.</p>", unsafe_allow_html=True)
             

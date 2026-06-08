@@ -10,11 +10,18 @@ class Simulator:
     def __init__(self, sessions_dir="sessions", tickers=None):
         if tickers is None:
             tickers = [
+                # Top 50
                 "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "NVDA", "NFLX", "AMD", "INTC",
                 "JPM", "BAC", "WFC", "GS", "MS", "V", "MA", "AXP", "C", "JNJ",
                 "UNH", "PFE", "ABBV", "MRK", "TMO", "PG", "KO", "PEP", "WMT", "COST",
                 "XOM", "CVX", "COP", "SLB", "EOG", "BA", "LMT", "CAT", "DE", "MMM",
-                "DIS", "CMCSA", "VZ", "T", "NEE", "DUK", "SO", "PLD", "AMT", "CCI"
+                "DIS", "CMCSA", "VZ", "T", "NEE", "DUK", "SO", "PLD", "AMT", "CCI",
+                # Expanded 50
+                "ORCL", "CRM", "ADBE", "CSCO", "IBM", "QCOM", "TXN", "AVGO", "INTU", "NOW",
+                "BLK", "SPGI", "SCHW", "MDT", "SYK", "ISRG", "GILD", "BMY", "CVS", "CI",
+                "HD", "LOW", "TGT", "SBUX", "MCD", "NKE", "TJX", "EL", "CL", "KMB",
+                "VLO", "MPC", "PSX", "OXY", "HON", "GE", "UPS", "UNP", "RTX", "GD",
+                "CHTR", "TMUS", "AEP", "SRE", "D", "EXC", "EQIX", "PSA", "O", "SPG"
             ]
             
         self.sessions_dir = sessions_dir

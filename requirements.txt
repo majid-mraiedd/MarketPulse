@@ -1,0 +1,6 @@
+google-generativeai
+yfinance
+python-dotenv
+streamlit
+pandas
+psycopg2-binary

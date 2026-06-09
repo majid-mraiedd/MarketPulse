@@ -162,7 +162,20 @@ class Account:
                     del self.positions[ticker]
                 self._log_trade("SELL", ticker, quantity, price, rationale, timestamp)
                 return True
+        elif action.upper() == "HOLD":
+            self._log_trade("HOLD", ticker, quantity, price, rationale, timestamp)
+            return True
         return False
+
+    def log_system_event(self, message):
+        self.trade_history.append({
+            "action": "SYSTEM",
+            "ticker": "-",
+            "quantity": 0,
+            "price": 0.0,
+            "rationale": message,
+            "timestamp": datetime.utcnow().isoformat()
+        })
 
     def _log_trade(self, action, ticker, quantity, price, rationale, timestamp):
         self.trade_history.append({

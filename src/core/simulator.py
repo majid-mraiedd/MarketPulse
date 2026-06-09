@@ -90,6 +90,8 @@ class Simulator:
             account.metadata["last_known_prices"][tkr] = price
             
         account.record_history(total_value)
+        account.metadata["scan_count"] = 0
+        account.log_system_event("Initialization Scan Completed. Portfolio successfully structured.")
         
         account.save_session(self.sessions_dir)
 
@@ -107,8 +109,11 @@ class Simulator:
 
     def run_cycle(self):
         """
-        This is the main loop that will run every 4 hours via Render.
+        This is the main loop that will run every 6 hours via Render.
         """
+        # CRITICAL FIX: Ensure we load all accounts from the database before running the cycle!
+        self.load_all_accounts()
+        
         print(f"Running Simulator Cycle for {len(self.accounts)} accounts...")
         
         if len(self.accounts) == 0:
@@ -132,22 +137,36 @@ class Simulator:
         
         # Step 3: Execute Trades based on AI decisions
         for acc in self.accounts:
+            scan_count = acc.metadata.get("scan_count", 0) + 1
+            acc.metadata["scan_count"] = scan_count
+            
             decision_block = decisions.get(acc.account_id, {})
+            decisions_made = 0
+            
             for decision in decision_block.get("decisions", []):
-                if decision.get("action") in ["BUY", "SELL"]:
+                if decision.get("action") in ["BUY", "SELL", "HOLD"]:
                     action = decision["action"]
-                    ticker = decision["ticker"]
-                    quantity = decision["quantity"]
+                    ticker = decision.get("ticker", "-")
+                    quantity = decision.get("quantity", 0)
                     rationale = decision.get("rationale", "")
                     
                     # Verify price from our fetched data
-                    price = market_data.get(ticker, {}).get("current_price", 0.0)
+                    price = market_data.get(ticker, {}).get("current_price", 0.0) if ticker != "-" else 0.0
                     
-                    if price > 0:
+                    if action in ["BUY", "SELL"] and price > 0:
                         success = acc.execute_trade(action, ticker, quantity, price, rationale)
                         if success:
+                            decisions_made += 1
                             print(f"[{acc.account_id}] {action} {quantity} {ticker} at ${price}")
-                            print(f"   Rationale: {rationale}")
+                    elif action == "HOLD":
+                        acc.execute_trade("HOLD", ticker, 0, price, rationale)
+                        decisions_made += 1
+                        
+            overall_rationale = decision_block.get("overall_rationale", "")
+            if overall_rationale:
+                acc.log_system_event(f"Scan {scan_count} Completed. AI Rationale: {overall_rationale}")
+            else:
+                acc.log_system_event(f"Scan {scan_count} Completed. {decisions_made} assets analyzed.")
             
             # Calculate total value and record history
             total_value = acc.balance

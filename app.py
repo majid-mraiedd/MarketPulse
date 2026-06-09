@@ -127,12 +127,19 @@ elif view_mode == "Dashboard" and selected_account:
             st.info("The AI agent is currently scanning the market. No executions yet.")
         else:
             for trade in reversed(history):
-                action = trade['action']
-                color = "#10B981" if action == "BUY" else "#EF4444"
+                action = trade.get('action', '')
                 with st.container(border=True):
-                    st.markdown(f"**<span style='color:{color}'>[{action}]</span> {trade['quantity']}x {trade['ticker']}** @ ${trade['price']:,.2f}", unsafe_allow_html=True)
-                    st.caption(f"**Rationale:** {trade['rationale']}")
-                    st.markdown(f"<p style='font-size:0.75rem; color:#A1A1AA; margin:0;'>Executed: {trade['timestamp']}</p>", unsafe_allow_html=True)
+                    if action == "SYSTEM":
+                        st.markdown(f"**<span style='color:#3B82F6'>[SYSTEM]</span> {trade.get('rationale', '')}**", unsafe_allow_html=True)
+                    else:
+                        color = "#10B981" if action == "BUY" else ("#EF4444" if action == "SELL" else "#F59E0B")
+                        qty_str = f"{trade.get('quantity', 0)}x " if action not in ["HOLD", "SYSTEM"] else ""
+                        price_str = f" @ ${trade.get('price', 0.0):,.2f}" if action not in ["HOLD", "SYSTEM"] else ""
+                        ticker = trade.get('ticker', '')
+                        st.markdown(f"**<span style='color:{color}'>[{action}]</span> {qty_str}{ticker}{price_str}**", unsafe_allow_html=True)
+                        st.caption(f"**Rationale:** {trade.get('rationale', '')}")
+                        
+                    st.markdown(f"<p style='font-size:0.75rem; color:#A1A1AA; margin:0;'>Executed: {trade.get('timestamp', '')}</p>", unsafe_allow_html=True)
                     
     with col_right:
         st.markdown("### Current Holdings")
